@@ -499,7 +499,7 @@ function getSwCtx(){
 const gk=()=>S.geminiKey;
 async function callG(prompt){
   const k=gk();if(!k){toast('Configure a chave Gemini em Configurações');throw new Error('no key');}
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.85,maxOutputTokens:3000}})});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.85,maxOutputTokens:3000}})});
   if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'Erro API');}
   const d=await r.json();return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
 }
@@ -567,7 +567,7 @@ async function uploadSwipe(input){
       const k=gk();
       if(k){
         const b64=await toB64(file);
-      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{inlineData:{mimeType:file.type,data:b64}},{text:'Analise este criativo como especialista em tráfego pago. Formato:\n1. FORMATO\n2. ÂNGULO DE NARRATIVA\n3. HOOK (primeiros 3s)\n4. ESTRUTURA VISUAL\n5. O QUE ESTÁ FUNCIONANDO (2-3 pontos)\n6. ADAPTAÇÃO PARA MACRO BIT (específico)\n7. TAGS (3-5)\n\nDireto e prático.'}]}]})});
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{inlineData:{mimeType:file.type,data:b64}},{text:'Analise este criativo como especialista em tráfego pago. Formato:\n1. FORMATO\n2. ÂNGULO DE NARRATIVA\n3. HOOK (primeiros 3s)\n4. ESTRUTURA VISUAL\n5. O QUE ESTÁ FUNCIONANDO (2-3 pontos)\n6. ADAPTAÇÃO PARA MACRO BIT (específico)\n7. TAGS (3-5)\n\nDireto e prático.'}]}]})});
         const d=await r.json();analysis=d.candidates?.[0]?.content?.parts?.[0]?.text||analysis;
       }
       const id='sw_'+Date.now();
