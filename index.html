@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Bit — Creative Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--teal:#00B4AC;--teal-d:#007A75;--teal-l:rgba(0,180,172,.12);--bg:#0A0F0E;--bg2:#111817;--bg3:#181F1E;--border:rgba(0,180,172,.15);--border2:rgba(255,255,255,.07);--text:#E8EFEE;--text2:#8A9E9C;--text3:#4A5E5C;--red:#FF4F4F;--amber:#F5A623;--green:#00D4A0;--purple:#A78BFA;--r:10px;--rl:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--teal-d);border-radius:4px}
+.app{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100}
+.logo{padding:22px 20px 18px;border-bottom:1px solid var(--border)}
+.logo-name{font-family:'Space Mono',monospace;font-size:12px;color:var(--teal);letter-spacing:.06em;font-weight:700}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:3px;letter-spacing:.1em;text-transform:uppercase}
+.nav{padding:14px 10px;flex:1}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--r);cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .15s;margin-bottom:2px;border:1px solid transparent;user-select:none}
+.nav-item:hover{background:var(--bg3);color:var(--text)}.nav-item.active{background:var(--teal-l);color:var(--teal);border-color:var(--border)}
+.nav-icon{width:18px;text-align:center;font-size:14px}.nav-divider{height:1px;background:var(--border2);margin:8px 0}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.api-badge{display:inline-flex;align-items:center;gap:5px;background:var(--teal-l);border:1px solid var(--border);border-radius:20px;padding:3px 9px;font-size:10px;color:var(--teal);font-family:'Space Mono',monospace}
+.db-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.2);border-radius:20px;padding:3px 9px;font-size:10px;color:var(--purple);font-family:'Space Mono',monospace}
+.api-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:54px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 26px;gap:10px;background:var(--bg);position:sticky;top:0;z-index:50}
+.page-title{font-size:14px;font-weight:600}
+.page-sub{font-size:11px;color:var(--text3);margin-left:auto;font-family:'Space Mono',monospace}
+.sync-ind{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}.sync-dot.syncing{background:var(--amber);animation:pulse .8s infinite}
+.content{padding:26px;flex:1}.section{display:none}.section.active{display:block}
+.card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:18px 20px;margin-bottom:14px}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);margin-bottom:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:16px 18px}
+.stat-label{font-size:10px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em}
+.stat-value{font-size:26px;font-weight:600;font-family:'Space Mono',monospace}.stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:9px 13px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--teal)}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234A5E5C'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+textarea{resize:vertical;min-height:70px;line-height:1.6}.form-group{margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'DM Sans',sans-serif}
+.btn-primary{background:var(--teal);color:#000}.btn-primary:hover{background:var(--teal-d)}.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(255,79,79,.2)}.btn-danger:hover{background:rgba(255,79,79,.08)}
+.btn-sm{padding:6px 12px;font-size:12px}.btn-xs{padding:4px 9px;font-size:11px}
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-teal{background:var(--teal-l);color:var(--teal);border:1px solid var(--border)}.badge-green{background:rgba(0,212,160,.1);color:var(--green)}
+.badge-amber{background:rgba(245,166,35,.1);color:var(--amber)}.badge-red{background:rgba(255,79,79,.1);color:var(--red)}.badge-purple{background:rgba(167,139,250,.1);color:var(--purple)}
+.type-selector{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.type-btn{padding:9px 15px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.type-btn:hover{border-color:var(--teal);color:var(--teal)}.type-btn.active{background:var(--teal-l);border-color:var(--teal);color:var(--teal)}
+.format-pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.fpill{padding:5px 13px;border-radius:20px;border:1px solid var(--border2);font-size:12px;cursor:pointer;color:var(--text2);background:var(--bg3);transition:all .15s;font-family:'DM Sans',sans-serif}
+.fpill:hover{border-color:var(--teal);color:var(--teal)}.fpill.active{background:var(--teal-l);border-color:var(--teal);color:var(--teal)}
+.swipe-sel-bar{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rl);padding:14px 16px;margin-bottom:14px}
+.swipe-sel-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.swipe-sel-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.swipe-sel-scroll::-webkit-scrollbar{height:3px}
+.swipe-thumb{position:relative;width:72px;flex-shrink:0;cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent;transition:all .15s}
+.swipe-thumb:hover{border-color:var(--text2)}.swipe-thumb.selected{border-color:var(--teal)}
+.swipe-thumb img{width:100%;height:96px;object-fit:cover;display:block;background:var(--bg3)}
+.swipe-thumb-ov{position:absolute;inset:0;background:rgba(0,180,172,.4);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.swipe-thumb.selected .swipe-thumb-ov{opacity:1}.swipe-thumb:hover .swipe-thumb-ov{opacity:.6}
+.output-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rl);padding:18px;margin-top:14px;min-height:100px}
+.output-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--teal);font-weight:700;margin-bottom:10px}
+.output-text{font-size:13px;line-height:1.85;color:var(--text);white-space:pre-wrap}
+.output-image{width:100%;max-width:360px;border-radius:var(--r);margin-top:10px;display:block}
+.loading{display:flex;align-items:center;gap:10px;color:var(--text2);font-size:13px;padding:20px 0}
+.spinner{width:15px;height:15px;border:2px solid var(--border2);border-top-color:var(--teal);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
+.kanban-col{min-width:210px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:13px;flex-shrink:0}
+.kanban-col-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.kanban-col-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.kanban-count{font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 7px;border-radius:10px;font-family:'Space Mono',monospace}
+.kanban-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:11px;margin-bottom:7px;transition:border-color .15s}
+.kanban-card:hover{border-color:var(--teal)}
+.kanban-card-id{font-family:'Space Mono',monospace;font-size:10px;color:var(--teal);margin-bottom:4px}
+.kanban-card-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:6px;line-height:1.4}
+.swipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.swipe-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);overflow:hidden;cursor:pointer;transition:border-color .15s}
+.swipe-card:hover{border-color:var(--teal)}.swipe-card-img{width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--bg3);display:block}
+.swipe-card-body{padding:11px}
+.upload-area{border:2px dashed var(--border2);border-radius:var(--rl);padding:36px;text-align:center;cursor:pointer;transition:all .15s;color:var(--text3)}
+.upload-area:hover,.upload-area.drag-over{border-color:var(--teal);color:var(--teal);background:var(--teal-l)}
+.idea-card{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px 16px;margin-bottom:9px;cursor:pointer;transition:border-color .15s}
+.idea-card:hover{border-color:var(--teal)}
+.cfg-tabs{display:flex;gap:2px;background:var(--bg2);border-radius:var(--r);padding:4px;margin-bottom:18px}
+.cfg-tab{flex:1;padding:8px;text-align:center;font-size:12px;font-weight:500;border-radius:7px;cursor:pointer;color:var(--text2);transition:all .15s}
+.cfg-tab.active{background:var(--bg3);color:var(--teal)}.cfg-panel{display:none}.cfg-panel.active{display:block}
+.row{display:flex;align-items:center;gap:8px}.ml-auto{margin-left:auto}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:10px}.empty-title{font-size:14px;font-weight:600;color:var(--text2);margin-bottom:5px}.empty-sub{font-size:12px}
+.hidden{display:none!important}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:22px;width:100%;max-width:540px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:16px}.modal-wide{max-width:780px}
+.swipe-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:420px;overflow-y:auto;padding:2px}
+.swipe-picker-item{position:relative;cursor:pointer;border-radius:var(--r);overflow:hidden;border:2px solid transparent;transition:all .15s}
+.swipe-picker-item:hover{border-color:var(--text2)}.swipe-picker-item.selected{border-color:var(--teal)}
+.swipe-picker-item img{width:100%;height:160px;object-fit:cover;display:block;background:var(--bg3)}
+.swipe-picker-check{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#000;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center}
+.swipe-picker-item.selected .swipe-picker-check{display:flex}
+.swipe-picker-name{font-size:10px;color:var(--text2);padding:5px 7px;background:var(--bg3);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--bg2);border:1px solid var(--teal);border-radius:var(--r);padding:11px 16px;font-size:13px;color:var(--text);z-index:2000;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:768px){.sidebar{width:56px}.main{margin-left:56px}.logo-name,.logo-sub,.nav-item span{display:none}.nav-item{justify-content:center;padding:12px}.grid-2,.grid-4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo"><div class="logo-name">MACRO BIT</div><div class="logo-sub">Creative Studio</div></div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="nav('dashboard',this)"><span class="nav-icon">◈</span><span>Dashboard</span></div>
+    <div class="nav-item" onclick="nav('gerar',this)"><span class="nav-icon">⚡</span><span>Gerar</span></div>
+    <div class="nav-item" onclick="nav('swipe',this)"><span class="nav-icon">◧</span><span>Swipe File</span></div>
+    <div class="nav-item" onclick="nav('ideias',this)"><span class="nav-icon">◉</span><span>Ideias</span></div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="nav('pipeline',this)"><span class="nav-icon">⊞</span><span>Pipeline</span></div>
+    <div class="nav-item" onclick="nav('config',this)"><span class="nav-icon">◎</span><span>Configurar</span></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="api-badge"><span class="api-dot"></span> Gemini 2.0</div>
+    <div class="db-badge">🗄 Supabase</div>
+  </div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <span class="page-title" id="page-title">Dashboard</span>
+    <div class="sync-ind"><span class="sync-dot" id="sync-dot"></span><span id="sync-text">sincronizado</span></div>
+    <span class="page-sub" id="page-sub">visão geral</span>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="sec-dashboard">
+      <div class="grid-4" style="margin-bottom:18px">
+        <div class="stat-card"><div class="stat-label">Criativos</div><div class="stat-value" id="st-total">—</div><div class="stat-sub">no pipeline</div></div>
+        <div class="stat-card"><div class="stat-label">Em teste</div><div class="stat-value" style="color:var(--amber)" id="st-teste">—</div><div class="stat-sub">aguardando dados</div></div>
+        <div class="stat-card"><div class="stat-label">Validados</div><div class="stat-value" style="color:var(--green)" id="st-valid">—</div><div class="stat-sub">CPA na meta</div></div>
+        <div class="stat-card"><div class="stat-label">Ideias</div><div class="stat-value" style="color:var(--purple)" id="st-ideas">—</div><div class="stat-sub">banco de ideias</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Últimos no pipeline</div><div id="dash-criativos"><div class="loading"><div class="spinner"></div>Carregando...</div></div></div>
+        <div class="card"><div class="card-title">Últimas ideias</div><div id="dash-ideias"><div class="loading"><div class="spinner"></div>Carregando...</div></div></div>
+      </div>
+    </div>
+
+    <!-- GERAR -->
+    <div class="section" id="sec-gerar">
+      <div class="type-selector">
+        <button class="type-btn active" onclick="setType('anuncio',this)">📢 Anúncio Meta</button>
+        <button class="type-btn" onclick="setType('post',this)">📸 Post Orgânico</button>
+        <button class="type-btn" onclick="setType('carrossel',this)">🎠 Carrossel</button>
+        <button class="type-btn" onclick="setType('hook',this)">🔍 Análise de Hook</button>
+      </div>
+      <div class="grid-2" style="align-items:start">
+        <div>
+          <div id="form-anuncio">
+            <div class="card">
+              <div class="card-title">Configurar anúncio</div>
+              <div class="form-group"><label>Ângulo</label><select id="ad-ang"></select></div>
+              <div class="form-group"><label>Hook</label><select id="ad-hook"></select></div>
+              <div class="form-group"><label>Formato visual</label><div class="format-pills" id="ad-fmts"></div></div>
+              <div class="form-group"><label>Proporção</label>
+                <div class="format-pills">
+                  <div class="fpill active" onclick="setProp('1:1',this)">1:1</div>
+                  <div class="fpill" onclick="setProp('4:5',this)">4:5</div>
+                  <div class="fpill" onclick="setProp('9:16',this)">9:16</div>
+                  <div class="fpill" onclick="setProp('16:9',this)">16:9</div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Referências Swipe File</label>
+                <div class="swipe-sel-bar">
+                  <div class="swipe-sel-label"><span>Clique para selecionar</span><span style="font-size:10px;color:var(--teal);font-family:'Space Mono',monospace" id="swipe-count">0 selecionadas</span></div>
+                  <div id="swipe-thumbs-inline"><div style="font-size:12px;color:var(--text3);padding:8px 0">Nenhuma referência. Vá em Swipe File para adicionar.</div></div>
+                  <div style="margin-top:10px;display:flex;gap:7px">
+                    <button class="btn btn-ghost btn-xs" onclick="openPicker()">⊞ Seletor visual</button>
+                    <button class="btn btn-ghost btn-xs" onclick="clearSel()">✕ Limpar</button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group"><label>Contexto extra</label><textarea id="ad-ctx" rows="3" placeholder="Ex: foco em restaurantes, dado real de cliente..."></textarea></div>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <button class="btn btn-primary" onclick="gerarAd()" id="btn-ad">⚡ Gerar copy</button>
+                <button class="btn btn-ghost btn-sm" onclick="gerarAdImg()" id="btn-adimg">🖼 + Imagem IA</button>
+              </div>
+            </div>
+          </div>
+          <div id="form-post" class="hidden">
+            <div class="card">
+              <div class="card-title">Post orgânico</div>
+              <div class="form-group"><label>Série</label>
+                <select id="post-serie"><option value="C01">C-01 — Caso real</option><option value="E01">E-01 — A Mentira do...</option><option value="D01">D-01 — O erro que...</option><option value="I01">I-01 — Você é o tipo que...</option><option value="livre">Tema livre</option></select>
+              </div>
+              <div class="form-group"><label>Padrão de hook</label>
+                <select id="post-hook"><option value="contradicao">Contradição direta</option><option value="qualificador">Qualificador chocante</option><option value="numero">Número + resultado improvável</option><option value="espelho">Espelho de identidade</option><option value="erro">Erro invisível</option><option value="segredo">Segredo privilegiado</option><option value="dissonancia">Dissonância física</option></select>
+              </div>
+              <div class="form-group"><label>Dado ou caso real</label><textarea id="post-dado" rows="3" placeholder="Ex: empresa faturou R$90k, lucro -R$11k..."></textarea></div>
+              <div class="form-group"><label>Output</label>
+                <select id="post-out"><option value="hook3">3 versões de hook com checklist</option><option value="completo">Post completo + legenda + hashtags</option><option value="legenda">Só legenda (3 versões)</option></select>
+              </div>
+              <button class="btn btn-primary" onclick="gerarPost()">⚡ Gerar post</button>
+            </div>
+          </div>
+          <div id="form-carrossel" class="hidden">
+            <div class="card">
+              <div class="card-title">Carrossel</div>
+              <div class="form-group"><label>Série</label>
+                <select id="carr-serie"><option value="C01">C-01 — Caso real</option><option value="E01">E-01 — A Mentira do...</option><option value="D01">D-01 — O erro que...</option><option value="I01">I-01 — Você é o tipo que...</option></select>
+              </div>
+              <div class="form-group"><label>Dado ou caso real</label><textarea id="carr-dado" rows="3" placeholder="Ex: confecção, faturou R$98k, prejuízo -R$11k..."></textarea></div>
+              <div class="form-group"><label>Fase</label>
+                <select id="carr-fase"><option value="hook">Fase 1 — Hook</option><option value="dossie">Fase 2 — Dossiê</option><option value="textos">Fase 3 — 18 textos</option><option value="arte">Fase 4 — Direção de arte</option><option value="completo">Completo (todas as fases)</option></select>
+              </div>
+              <button class="btn btn-primary" onclick="gerarCarrossel()">⚡ Gerar carrossel</button>
+            </div>
+          </div>
+          <div id="form-hook" class="hidden">
+            <div class="card">
+              <div class="card-title">Análise de hook</div>
+              <div class="form-group"><label>Hook / criativo</label><textarea id="hook-txt" rows="5" placeholder="Cole o hook ou descreva o criativo..."></textarea></div>
+              <div class="form-group"><label>Métricas (opcional)</label><textarea id="hook-met" rows="3" placeholder="CTR, CPM, vendas..."></textarea></div>
+              <button class="btn btn-primary" onclick="analisarHook()">🔍 Analisar</button>
+            </div>
+          </div>
+        </div>
+        <div style="position:sticky;top:70px">
+          <div class="output-box" id="out-area">
+            <div class="output-label">Output</div>
+            <div class="empty-state" style="padding:36px 0"><div class="empty-icon" style="font-size:24px">⚡</div><div class="empty-sub">Configure e clique em Gerar</div></div>
+          </div>
+          <div id="out-actions" class="hidden" style="margin-top:8px;display:flex;gap:7px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="copyOut()">📋 Copiar</button>
+            <button class="btn btn-ghost btn-sm" onclick="outToPipeline()">⊞ Pipeline</button>
+            <button class="btn btn-ghost btn-sm" onclick="outToIdeia()">◉ Ideia</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SWIPE FILE -->
+    <div class="section" id="sec-swipe">
+      <div class="row" style="margin-bottom:18px">
+        <div><div style="font-size:14px;font-weight:600">Swipe File</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Imagens salvas no Supabase Storage · analisadas pelo Gemini</div></div>
+        <button class="btn btn-primary btn-sm ml-auto" onclick="document.getElementById('sw-input').click()">+ Adicionar</button>
+        <input type="file" id="sw-input" accept="image/*" multiple class="hidden" onchange="uploadSwipe(this)">
+      </div>
+      <div class="upload-area" id="drop-area" onclick="document.getElementById('sw-input').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event)">
+        <div style="font-size:32px;margin-bottom:10px">◧</div>
+        <div style="font-size:13px">Arraste imagens ou clique para fazer upload</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">Anúncios bons · referências visuais · criativos que inspiram</div>
+      </div>
+      <div style="margin-top:18px">
+        <div id="sw-loading" class="loading" style="display:none"><div class="spinner"></div>Carregando...</div>
+        <div class="empty-state hidden" id="sw-empty"><div class="empty-icon">◧</div><div class="empty-title">Nenhuma referência</div><div class="empty-sub">Faça upload para começar</div></div>
+        <div class="swipe-grid" id="sw-grid"></div>
+      </div>
+    </div>
+
+    <!-- IDEIAS -->
+    <div class="section" id="sec-ideias">
+      <div class="row" style="margin-bottom:18px">
+        <div><div style="font-size:14px;font-weight:600">Banco de Ideias</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Sincronizado em tempo real via Supabase</div></div>
+        <button class="btn btn-primary btn-sm ml-auto" onclick="openIdeiaModal()">+ Nova ideia</button>
+      </div>
+      <div class="row" style="margin-bottom:14px;gap:8px">
+        <input type="text" id="idea-q" placeholder="Buscar..." style="max-width:260px" oninput="renderIdeias()">
+        <select id="idea-tag-f" onchange="renderIdeias()" style="max-width:150px">
+          <option value="">Todas as tags</option><option value="anuncio">Anúncio</option><option value="post">Post</option>
+          <option value="carrossel">Carrossel</option><option value="copy">Copy</option><option value="hook">Hook</option><option value="outro">Outro</option>
+        </select>
+      </div>
+      <div id="ideas-list"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="section" id="sec-pipeline">
+      <div class="row" style="margin-bottom:18px">
+        <div><div style="font-size:14px;font-weight:600">Pipeline de Criativos</div><div style="font-size:12px;color:var(--text3);margin-top:2px">Ideia → Produção → Teste → Validado → Camp.1</div></div>
+        <button class="btn btn-primary btn-sm ml-auto" onclick="openCriativoModal()">+ Adicionar</button>
+      </div>
+      <div id="kb-loading" class="loading"><div class="spinner"></div>Carregando...</div>
+      <div class="kanban hidden" id="kanban"></div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="section" id="sec-config">
+      <div class="cfg-tabs">
+        <div class="cfg-tab active" onclick="cfgTab('marca',this)">Marca</div>
+        <div class="cfg-tab" onclick="cfgTab('matriz',this)">Matriz</div>
+        <div class="cfg-tab" onclick="cfgTab('api',this)">API</div>
+      </div>
+      <div class="cfg-panel active" id="cfg-marca">
+        <div class="card">
+          <div class="card-title">Contexto da marca (enviado em todo prompt Gemini)</div>
+          <textarea id="cfg-ctx" rows="22" style="font-family:'Space Mono',monospace;font-size:11px;line-height:1.75"></textarea>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" onclick="saveCtx()">Salvar no Supabase</button>
+            <button class="btn btn-ghost btn-sm" onclick="resetCtx()">Restaurar padrão</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Identidade visual</div>
+            <div class="form-group"><label>Cor principal</label><input id="cfg-c1" placeholder="#00B4AC"></div>
+            <div class="form-group"><label>Cor secundária</label><input id="cfg-c2" placeholder="#FFFFFF"></div>
+            <div class="form-group"><label>Logo URL</label><input id="cfg-logo" placeholder="https://..."></div>
+            <button class="btn btn-primary btn-sm" onclick="saveBrand()">Salvar</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Produto</div>
+            <div class="form-group"><label>Nome</label><input id="cfg-prod" placeholder="Planilha de Gestão Financeira"></div>
+            <div class="form-group"><label>Preço</label><input id="cfg-preco" placeholder="R$67,90"></div>
+            <div class="form-group"><label>URL da página</label><input id="cfg-url" placeholder="https://macrobit.com.br/..."></div>
+            <button class="btn btn-primary btn-sm" onclick="saveProd()">Salvar</button>
+          </div>
+        </div>
+      </div>
+      <div class="cfg-panel" id="cfg-matriz">
+        <div class="grid-2">
+          <div class="card"><div class="card-title">Ângulos <span style="cursor:pointer;color:var(--teal);margin-left:8px;font-size:12px" onclick="addAng()">+ Adicionar</span></div><div id="list-ang"></div></div>
+          <div class="card"><div class="card-title">Hooks <span style="cursor:pointer;color:var(--teal);margin-left:8px;font-size:12px" onclick="addHookItem()">+ Adicionar</span></div><div id="list-hooks"></div></div>
+        </div>
+        <div class="card"><div class="card-title">Formatos <span style="cursor:pointer;color:var(--teal);margin-left:8px;font-size:12px" onclick="addFmt()">+ Adicionar</span></div><div id="list-fmts" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+      </div>
+      <div class="cfg-panel" id="cfg-api">
+        <div class="card">
+          <div class="card-title">Chave de API Gemini</div>
+          <div class="form-group"><label>Google AI Studio API Key</label><input type="password" id="cfg-key" placeholder="AIza..."></div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Obtenha em <span style="color:var(--teal)">aistudio.google.com</span> — salva no Supabase, sincroniza entre dispositivos.</div>
+          <button class="btn btn-primary btn-sm" onclick="saveKey()">Salvar chave</button>
+          <div id="key-st" style="margin-top:8px;font-size:12px;color:var(--green)"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay hidden" id="m-picker">
+  <div class="modal modal-wide">
+    <div class="modal-title">Selecionar referências do Swipe File</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Clique para selecionar. O Gemini usa a análise de cada imagem no prompt.</div>
+    <div class="swipe-picker-grid" id="picker-grid"></div>
+    <div style="margin-top:16px;display:flex;gap:8px;align-items:center">
+      <span id="picker-count" style="font-size:12px;color:var(--teal);font-family:'Space Mono',monospace">0 selecionadas</span>
+      <button class="btn btn-primary btn-sm ml-auto" onclick="confirmPicker()">Confirmar</button>
+      <button class="btn btn-ghost btn-sm" onclick="cm('m-picker')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-sw-detail">
+  <div class="modal modal-wide">
+    <div class="modal-title">Detalhe da referência</div>
+    <div class="grid-2" style="align-items:start">
+      <img id="sw-det-img" src="" style="width:100%;border-radius:var(--r);max-height:420px;object-fit:contain;background:var(--bg3)">
+      <div><div class="output-label">Análise Gemini</div><div id="sw-det-txt" style="font-size:12px;line-height:1.75;color:var(--text);white-space:pre-wrap"></div></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="btn btn-danger btn-sm" onclick="removeSwipe()">Remover</button>
+      <button class="btn btn-ghost btn-sm ml-auto" onclick="cm('m-sw-detail')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-ideia">
+  <div class="modal">
+    <div class="modal-title" id="m-ideia-title">Nova ideia</div>
+    <div class="form-group"><label>Título</label><input id="ideia-t" placeholder="Ex: Jornal + hook precificação + tela dividida"></div>
+    <div class="form-group"><label>Descrição</label><textarea id="ideia-d" rows="4" placeholder="Detalhes suficientes para executar depois..."></textarea></div>
+    <div class="form-group"><label>Tag</label>
+      <select id="ideia-tag"><option value="anuncio">Anúncio</option><option value="post">Post</option><option value="carrossel">Carrossel</option><option value="copy">Copy</option><option value="hook">Hook</option><option value="outro">Outro</option></select>
+    </div>
+    <div class="row"><button class="btn btn-primary" onclick="saveIdeia()">Salvar</button><button class="btn btn-ghost" onclick="cm('m-ideia')">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="m-crit">
+  <div class="modal">
+    <div class="modal-title">Adicionar ao pipeline</div>
+    <div class="form-group"><label>ID</label><input id="pip-id" placeholder="Ex: 260426.ADS11"></div>
+    <div class="form-group"><label>Descrição</label><input id="pip-desc" placeholder="Ex: Jornal + Erro Silencioso + Contradição"></div>
+    <div class="form-group"><label>Formato</label><select id="pip-fmt"><option value="">—</option></select></div>
+    <div class="form-group"><label>Ângulo</label><select id="pip-ang"><option value="">—</option></select></div>
+    <div class="form-group"><label>Status</label>
+      <select id="pip-status"><option value="ideia">Ideia</option><option value="producao">Em produção</option><option value="teste">Em teste</option><option value="validado">Validado</option><option value="ativo">Na Camp.1</option><option value="pausado">Pausado</option></select>
+    </div>
+    <div class="row"><button class="btn btn-primary" onclick="saveCrit()">Adicionar</button><button class="btn btn-ghost" onclick="cm('m-crit')">Cancelar</button></div>
+  </div>
+</div>
+
+<script>
+const SUPA_URL='https://wvhufsedxdwzeyfourdl.supabase.co';
+const SUPA_KEY='sb_publishable_9YbpsFoz3KbljmRSY6csxQ_aIggZ6JW';
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
+
+const DEFAULT_CTX=`Você é o Diretor de Marketing e Conteúdo da Macro Bit.
+
+PRODUTO: Planilha de Gestão Financeira Empresarial com dashboard inteligente que identifica onde o negócio está perdendo dinheiro automaticamente.
+Preço: R$67,90 (de R$197,90). Site: macrobit.com.br. Instagram: @macro.bit (13,1k seguidores). Base: +30.000 clientes.
+
+PÚBLICO: Empresário brasileiro, PME, 28-50 anos.
+Dor: fatura bem mas não sobra dinheiro / não sabe se está tendo lucro real.
+Gatilho: se ver em situação real de erro financeiro que a planilha resolveria.
+ATENÇÃO: não compra planilha — compra sensação de controle do próprio negócio.
+
+TOM: Consultor financeiro que virou amigo do dono. Direto, prático. Nunca genérico. Sempre dado real.
+
+REGRA DE OURO: Nunca falar de planilha. Sempre falar do problema que ela resolve.
+"Você fatura R$80k e no final do mês não tem R$8k na conta?" → para o scroll.
+"Conheça nossa planilha" → invisível.
+
+SATURADOS (nunca repetir): fundo escuro + produto + preço laranja + "oferta limitada".
+FUNCIONA: caso real com dado do dashboard, hook de dissonância financeira, captura de tela com dado chocante.
+
+ÂNGULOS VALIDADOS: Diagnóstico Errado (CPA R$47-63), Choque/Prejuízo (CPA R$54-78), Erro Silencioso jornal (CPM R$33, CTR 2%).
+VISUAL: Verde teal #00B4AC. Branco limpo ou preto + teal. Dashboard real = maior prova social.
+
+SÉRIES: C-01 caso real · E-01 A Mentira do... · D-01 O erro que... · I-01 Você é o tipo que...`;
+
+const DEF_ANG=[{id:'diag',nome:'Diagnóstico Errado',desc:'Achava que era preço — não era',val:true,cpa:'R$47-63'},{id:'choque',nome:'Choque / Prejuízo',desc:'Faturou alto mas teve prejuízo',val:true,cpa:'R$54-78'},{id:'silencioso',nome:'Erro Silencioso',desc:'Erro invisível que destrói margem',val:true,cpa:'Promissor'},{id:'sub',nome:'Substituto de Especialista',desc:'Não precisa de consultor',val:true,cpa:'R$49-72'},{id:'ancora',nome:'Âncora de Valor',desc:'Consultor R$3.500 vs planilha R$67,90',val:true,cpa:'R$66'}];
+const DEF_HOOKS=[{id:'h1',nome:'Contradição',est:'"Você pensa X, mas é Y"',ctr:'1,5-2,0%'},{id:'h2',nome:'Revelação',est:'"Descobrimos que X é Y"',ctr:'1,8-2,2%'},{id:'h3',nome:'Pergunta Direta',est:'"Seu negócio tem X?"',ctr:'1,2-1,5%'},{id:'h4',nome:'Dissonância Física',est:'"Faturamento: R$90k. Resultado: -R$11k."',ctr:'1,5-1,8%'},{id:'h5',nome:'Espelho de Identidade',est:'"Se você olha o extrato para saber se teve lucro..."',ctr:'1,2-1,5%'}];
+const DEF_FMTS=[{id:'vl',nome:'Vídeo Lofi',cpa:'R$47-63'},{id:'sj',nome:'Estático Jornal',cpa:'Promissor'},{id:'sd',nome:'Estático Dashboard',cpa:'R$54-60'},{id:'vr',nome:'Vídeo React',cpa:'R$67-78'}];
+
+const S={geminiKey:'',ctx:DEFAULT_CTX,ang:[...DEF_ANG],hooks:[...DEF_HOOKS],fmts:[...DEF_FMTS],brand:{c1:'#00B4AC',c2:'#FFFFFF',logo:''},prod:{nome:'Planilha de Gestão Financeira Empresarial',preco:'R$67,90',url:''},crits:[],ideas:[],swipes:[],sel:[],type:'anuncio',prop:'1:1',lastOut:'',editIdx:-1,swDetIdx:-1};
+
+function setSyncing(on){document.getElementById('sync-dot').className='sync-dot'+(on?' syncing':'');document.getElementById('sync-text').textContent=on?'sincronizando...':'sincronizado';}
+
+async function dbQ(table){const{data,error}=await sb.from(table).select('*').order('created_at',{ascending:false});if(error)console.error(error);return data||[];}
+async function dbI(table,row){setSyncing(true);const{error}=await sb.from(table).insert(row);setSyncing(false);return!error;}
+async function dbU(table,id,upd){setSyncing(true);const{error}=await sb.from(table).update(upd).eq('id',id);setSyncing(false);return!error;}
+async function dbD(table,id){setSyncing(true);const{error}=await sb.from(table).delete().eq('id',id);setSyncing(false);return!error;}
+async function dbSetCfg(k,v){setSyncing(true);const{error}=await sb.from('config').upsert({chave:k,valor:v,updated_at:new Date().toISOString()});setSyncing(false);return!error;}
+async function dbGetCfg(k){const{data}=await sb.from('config').select('valor').eq('chave',k).single();return data?.valor||null;}
+async function storageUp(path,file){const{error}=await sb.storage.from('swipe-files').upload(path,file,{upsert:true});if(error)throw error;const{data}=sb.storage.from('swipe-files').getPublicUrl(path);return data.publicUrl;}
+async function storageDel(path){await sb.storage.from('swipe-files').remove([path]);}
+
+async function init(){
+  setSyncing(true);
+  try{
+    const[key,ctx,brand,prod,ang,hooks,fmts]=await Promise.all([dbGetCfg('gemini_key'),dbGetCfg('ctx'),dbGetCfg('branding'),dbGetCfg('produto'),dbGetCfg('angulos'),dbGetCfg('hooks'),dbGetCfg('formatos')]);
+    if(key)S.geminiKey=key;
+    if(ctx)S.ctx=ctx;
+    if(brand)try{Object.assign(S.brand,JSON.parse(brand));}catch{}
+    if(prod)try{Object.assign(S.prod,JSON.parse(prod));}catch{}
+    if(ang)try{S.ang=JSON.parse(ang);}catch{}
+    if(hooks)try{S.hooks=JSON.parse(hooks);}catch{}
+    if(fmts)try{S.fmts=JSON.parse(fmts);}catch{}
+    const[crits,ideas,swipes]=await Promise.all([dbQ('criativos'),dbQ('ideias'),dbQ('swipe_files')]);
+    S.crits=crits.map(c=>({id:c.id,desc:c.descricao,fmt:c.formato,ang:c.angulo,status:c.status,date:c.data_criacao}));
+    S.ideas=ideas.map(i=>({id:i.id,titulo:i.titulo,desc:i.descricao,tag:i.tag,date:i.data_criacao}));
+    S.swipes=swipes.map(s=>({id:s.id,name:s.nome,url:s.storage_path,path:s.nome,analysis:s.analysis,date:s.data_criacao}));
+  }catch(e){console.error(e);toast('Erro ao conectar ao Supabase. Verifique o SQL setup.');}
+  setSyncing(false);updateDash();populateSels();renderSwipeInline();
+}
+
+const PT={dashboard:'Dashboard',gerar:'Gerar Criativos',swipe:'Swipe File',ideias:'Banco de Ideias',pipeline:'Pipeline',config:'Configurações'};
+const PS={dashboard:'visão geral',gerar:'gemini 2.0 flash',swipe:'supabase storage',ideias:'sincronizado',pipeline:'ciclo de teste',config:'marca e matriz'};
+function nav(sec,el){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('sec-'+sec).classList.add('active');(el||event?.currentTarget)?.classList.add('active');document.getElementById('page-title').textContent=PT[sec];document.getElementById('page-sub').textContent=PS[sec];if(sec==='dashboard')updateDash();if(sec==='pipeline')renderKanban();if(sec==='config')loadCfg();if(sec==='gerar'){populateSels();renderSwipeInline();}if(sec==='swipe')renderSwipeGrid();if(sec==='ideias')renderIdeias();}
+
+function setType(t,el){S.type=t;document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');['anuncio','post','carrossel','hook'].forEach(x=>document.getElementById('form-'+x)?.classList.toggle('hidden',x!==t));clearOut();}
+function setProp(p,el){S.prop=p;el.closest('.format-pills').querySelectorAll('.fpill').forEach(x=>x.classList.remove('active'));el.classList.add('active');}
+
+function renderSwipeInline(){
+  const c=document.getElementById('swipe-thumbs-inline');
+  if(!S.swipes.length){c.innerHTML='<div style="font-size:12px;color:var(--text3);padding:8px 0">Nenhuma referência. Vá em Swipe File para adicionar.</div>';return;}
+  c.innerHTML=`<div class="swipe-sel-scroll">${S.swipes.map(sw=>`<div class="swipe-thumb ${S.sel.includes(sw.id)?'selected':''}" onclick="toggleSel('${sw.id}',this)" title="${sw.name||''}"><img src="${sw.url}" alt="" onerror="this.parentNode.style.background='var(--bg3)'"><div class="swipe-thumb-ov"><span style="font-size:18px;color:#fff;font-weight:700">✓</span></div></div>`).join('')}</div>`;
+  updSelCount();
+}
+function toggleSel(id,el){if(S.sel.includes(id))S.sel=S.sel.filter(x=>x!==id);else S.sel.push(id);el.classList.toggle('selected',S.sel.includes(id));updSelCount();}
+function updSelCount(){const n=S.sel.length;document.getElementById('swipe-count').textContent=n+(n===1?' selecionada':' selecionadas');}
+function clearSel(){S.sel=[];renderSwipeInline();}
+function openPicker(){
+  if(!S.swipes.length){toast('Nenhuma referência ainda');return;}
+  document.getElementById('picker-grid').innerHTML=S.swipes.map(sw=>`<div class="swipe-picker-item ${S.sel.includes(sw.id)?'selected':''}" onclick="togglePk('${sw.id}',this)"><img src="${sw.url}" alt="" onerror="this.style.background='var(--bg3)'"><div class="swipe-picker-check">✓</div><div class="swipe-picker-name">${sw.name||sw.date}</div></div>`).join('');
+  updPkCount();document.getElementById('m-picker').classList.remove('hidden');
+}
+function togglePk(id,el){if(S.sel.includes(id))S.sel=S.sel.filter(x=>x!==id);else S.sel.push(id);el.classList.toggle('selected',S.sel.includes(id));updPkCount();}
+function updPkCount(){const n=S.sel.length;document.getElementById('picker-count').textContent=n+(n===1?' selecionada':' selecionadas');}
+function confirmPicker(){cm('m-picker');renderSwipeInline();toast(`${S.sel.length} referência(s) selecionada(s)`);}
+function getSwCtx(){
+  if(!S.sel.length)return'';
+  const refs=S.sel.map(id=>{const sw=S.swipes.find(x=>x.id===id);return sw?`REFERÊNCIA "${sw.name||sw.date}":\n${sw.analysis}`:''}).filter(Boolean);
+  return refs.length?`\n\n━━━ REFERÊNCIAS SWIPE FILE (${refs.length}) ━━━\nUse como referência de estilo e estrutura:\n\n${refs.join('\n\n')}`:'';
+}
+
+const gk=()=>S.geminiKey;
+async function callG(prompt){
+  const k=gk();if(!k){toast('Configure a chave Gemini em Configurações');throw new Error('no key');}
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:.85,maxOutputTokens:3000}})});
+  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'Erro API');}
+  const d=await r.json();return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
+}
+async function callGImg(prompt){
+  const k=gk();if(!k)throw new Error('no key');
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+  if(!r.ok)throw new Error('Erro imagem');
+  const d=await r.json();const parts=d.candidates?.[0]?.content?.parts||[];
+  return{text:parts.find(p=>p.text)?.text||'',imgUrl:(p=>p?`data:${p.inlineData.mimeType};base64,${p.inlineData.data}`:null)(parts.find(p=>p.inlineData))};
+}
+
+async function gerarAd(){
+  const a=document.getElementById('ad-ang').value,h=document.getElementById('ad-hook').value;
+  if(!a||!h){toast('Selecione ângulo e hook');return;}
+  const ao=S.ang.find(x=>x.id===a),ho=S.hooks.find(x=>x.id===h),ctx=document.getElementById('ad-ctx').value;
+  setLoad('Gerando copy...');document.getElementById('btn-ad').disabled=true;
+  try{const out=await callG(`${S.ctx}${getSwCtx()}\n\n━━━ TAREFA ━━━\nAnúncio Meta Ads.\nÂNGULO: ${ao?.nome} — ${ao?.desc}\nHOOK: ${ho?.nome} — ${ho?.est}\nFORMATO: ${S.prop}\n${ctx?'CONTEXTO: '+ctx:''}\n\nOUTPUT:\n1. HEADLINE (Pancada máx 8 palavras / Explicação máx 14 palavras)\n2. SUBHEADLINE\n3. BODY COPY (2-3 frases)\n4. TEXTO META (máx 125 chars)\n5. CTA do botão\n6. PROMPT IMAGEN (português, 6-8 linhas, DNA Macro Bit)\n\nNUNCA fundo escuro + preço laranja.`);setOut(out);}catch(e){setOut('Erro: '+e.message);}
+  document.getElementById('btn-ad').disabled=false;
+}
+async function gerarAdImg(){
+  const a=document.getElementById('ad-ang').value,h=document.getElementById('ad-hook').value;
+  if(!a||!h){toast('Selecione ângulo e hook');return;}
+  const ao=S.ang.find(x=>x.id===a),ho=S.hooks.find(x=>x.id===h);
+  setLoad('Gerando imagem...');document.getElementById('btn-adimg').disabled=true;
+  try{const{text,imgUrl}=await callGImg(`${S.ctx}${getSwCtx()}\n\nImagem anúncio Meta Ads Macro Bit.\nÂNGULO: ${ao?.nome}\nHOOK: ${ho?.est}\nPROPORÇÃO: ${S.prop}\n\nEstilo editorial sério: fundo branco ou preto+teal, headline grande, dashboard com números chocantes, paleta teal #00B4AC, "Macro Bit" discreto, CTA "Ver diagnóstico".\nNão fintech genérica.`);setOut(text||'Imagem gerada',imgUrl);}catch(e){setOut('Erro: '+e.message+'\n\nDica: tente "Gerar copy" para obter o prompt de imagem.');}
+  document.getElementById('btn-adimg').disabled=false;
+}
+async function gerarPost(){
+  const s=document.getElementById('post-serie').value,h=document.getElementById('post-hook').value,d=document.getElementById('post-dado').value,o=document.getElementById('post-out').value;
+  const sm={C01:'C-01 Caso real',E01:'E-01 A Mentira do...',D01:'D-01 O erro que...',I01:'I-01 Você é o tipo que...',livre:'Tema livre'};
+  const hm={contradicao:'Contradição direta',qualificador:'Qualificador chocante',numero:'Número + resultado improvável',espelho:'Espelho de identidade',erro:'Erro invisível',segredo:'Segredo privilegiado',dissonancia:'Dissonância física'};
+  const om={hook3:'3 versões de hook (Pancada+Explicação) com checklist 6 critérios.',completo:'Hook→dossiê→18 textos slides→legenda 3 versões→hashtags.',legenda:'3 versões legenda (curta/média/longa)+primeiro comentário+horário.'};
+  setLoad('Gerando post...');
+  try{const out=await callG(`${S.ctx}\n\n━━━ TAREFA ━━━\nConteúdo @macro.bit.\nSÉRIE: ${sm[s]}\nHOOK: ${hm[h]}\n${d?'DADO: '+d:''}\n\n${om[o]}\n\nNUNCA planilha antes slide 8. Incerto→⚠️`);setOut(out);}catch(e){setOut('Erro: '+e.message);}
+}
+async function gerarCarrossel(){
+  const s=document.getElementById('carr-serie').value,d=document.getElementById('carr-dado').value,f=document.getElementById('carr-fase').value;
+  const sm={C01:'C-01 Caso real',E01:'E-01 A Mentira do...',D01:'D-01 O erro que...',I01:'I-01 Você é o tipo que...'};
+  const fm={hook:'FASE 1 HOOK — 3 versões com checklist 6 critérios.',dossie:'FASE 2 DOSSIÊ completo.',textos:'FASE 3 — 18 TEXTOS (10 slides).',arte:'FASE 4 — DIREÇÃO DE ARTE Canva/CapCut por slide.',completo:'FASES 1+2+3+4 completas.'};
+  setLoad('Gerando carrossel...');
+  try{const out=await callG(`${S.ctx}\n\n━━━ TAREFA ━━━\nCarrossel @macro.bit.\nSÉRIE: ${sm[s]}\n${d?'DADO: '+d:''}\n\n${fm[f]}\n\nTom: consultor amigo do dono. NUNCA planilha antes slide 8. Incerto→⚠️`);setOut(out);}catch(e){setOut('Erro: '+e.message);}
+}
+async function analisarHook(){
+  const txt=document.getElementById('hook-txt').value;if(!txt){toast('Cole o hook');return;}
+  const met=document.getElementById('hook-met').value;
+  setLoad('Analisando...');
+  try{const out=await callG(`${S.ctx}\n\n━━━ ANÁLISE DE HOOK ━━━\nHOOK: "${txt}"\n${met?'MÉTRICAS: '+met:''}\n\n1. Checklist 6 critérios 2. Nota /10 3. Diagnóstico visual 4. Performance (se métricas) 5. Gargalo principal 6. 3 cirurgias por impacto 7. 3 versões melhoradas (Pancada+Explicação)`);setOut(out);}catch(e){setOut('Erro: '+e.message);}
+}
+
+function setLoad(m){document.getElementById('out-area').innerHTML=`<div class="output-label">Gerando...</div><div class="loading"><div class="spinner"></div>${m}</div>`;document.getElementById('out-actions').classList.add('hidden');}
+function clearOut(){document.getElementById('out-area').innerHTML=`<div class="output-label">Output</div><div class="empty-state" style="padding:36px 0"><div class="empty-icon" style="font-size:24px">⚡</div><div class="empty-sub">Configure e clique em Gerar</div></div>`;document.getElementById('out-actions').classList.add('hidden');S.lastOut='';}
+function setOut(text,imgUrl){document.getElementById('out-area').innerHTML=`<div class="output-label">Output gerado</div><div class="output-text">${esc(text)}</div>${imgUrl?`<img src="${imgUrl}" class="output-image">`:''}`;const a=document.getElementById('out-actions');a.classList.remove('hidden');a.style.display='flex';S.lastOut=text;}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function copyOut(){navigator.clipboard.writeText(S.lastOut).then(()=>toast('Copiado!'));}
+async function outToPipeline(){if(!S.lastOut)return;const id='GEN_'+Date.now().toString().slice(-5);if(await dbI('criativos',{id,descricao:S.lastOut.substring(0,70)+'...',formato:'',angulo:'',status:'producao',data_criacao:now()})){S.crits.unshift({id,desc:S.lastOut.substring(0,70)+'...',fmt:'',ang:'',status:'producao',date:now()});updateDash();toast('Salvo no pipeline!');}}
+async function outToIdeia(){if(!S.lastOut)return;const id='i_'+Date.now();if(await dbI('ideias',{id,titulo:'Gerado em '+now(),descricao:S.lastOut.substring(0,280),tag:S.type==='anuncio'?'anuncio':S.type==='post'?'post':'carrossel',data_criacao:now()})){S.ideas.unshift({id,titulo:'Gerado em '+now(),desc:S.lastOut.substring(0,280),tag:S.type,date:now()});updateDash();toast('Salvo como ideia!');}}
+
+async function uploadSwipe(input){
+  for(const file of Array.from(input.files)){
+    toast('Enviando para Supabase...');
+    try{
+      const path=Date.now()+'_'+file.name.replace(/\s+/g,'_');
+      const pubUrl=await storageUp(path,file);
+      let analysis='Análise não disponível';
+      const k=gk();
+      if(k){
+        const b64=await toB64(file);
+        const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{inlineData:{mimeType:file.type,data:b64}},{text:'Analise este criativo como especialista em tráfego pago. Formato:\n1. FORMATO\n2. ÂNGULO DE NARRATIVA\n3. HOOK (primeiros 3s)\n4. ESTRUTURA VISUAL\n5. O QUE ESTÁ FUNCIONANDO (2-3 pontos)\n6. ADAPTAÇÃO PARA MACRO BIT (específico)\n7. TAGS (3-5)\n\nDireto e prático.'}]}]})});
+        const d=await r.json();analysis=d.candidates?.[0]?.content?.parts?.[0]?.text||analysis;
+      }
+      const id='sw_'+Date.now();
+      if(await dbI('swipe_files',{id,nome:file.name,storage_path:pubUrl,analysis,data_criacao:now()})){S.swipes.unshift({id,name:file.name,url:pubUrl,path,analysis,date:now()});renderSwipeGrid();renderSwipeInline();toast('Referência salva!');}
+    }catch(e){toast('Erro: '+e.message);}
+  }
+  input.value='';
+}
+function toB64(file){return new Promise(r=>{const fr=new FileReader();fr.onload=e=>r(e.target.result.split(',')[1]);fr.readAsDataURL(file);});}
+function handleDrop(e){e.preventDefault();document.getElementById('drop-area').classList.remove('drag-over');if(e.dataTransfer.files.length)uploadSwipe(e.dataTransfer);}
+function renderSwipeGrid(){
+  const g=document.getElementById('sw-grid'),em=document.getElementById('sw-empty');
+  if(!S.swipes.length){em.classList.remove('hidden');g.innerHTML='';return;}
+  em.classList.add('hidden');
+  g.innerHTML=S.swipes.map((sw,i)=>`<div class="swipe-card" onclick="openSwDet(${i})"><img class="swipe-card-img" src="${sw.url}" alt="" onerror="this.style.background='var(--bg3)'"><div class="swipe-card-body"><div style="font-size:10px;color:var(--teal);font-family:'Space Mono',monospace">${sw.date}</div><div style="font-size:11px;color:var(--text3);margin-top:3px;font-style:italic">${sw.name||''}</div><div style="font-size:11px;color:var(--text2);line-height:1.5;margin-top:5px">${sw.analysis.substring(0,100)}...</div></div></div>`).join('');
+}
+function openSwDet(i){S.swDetIdx=i;const sw=S.swipes[i];document.getElementById('sw-det-img').src=sw.url;document.getElementById('sw-det-txt').textContent=sw.analysis;document.getElementById('m-sw-detail').classList.remove('hidden');}
+async function removeSwipe(){
+  if(S.swDetIdx<0)return;const sw=S.swipes[S.swDetIdx];
+  await storageDel(sw.path);await dbD('swipe_files',sw.id);
+  S.swipes.splice(S.swDetIdx,1);S.sel=S.sel.filter(id=>S.swipes.find(x=>x.id===id));
+  cm('m-sw-detail');renderSwipeGrid();renderSwipeInline();toast('Removida');
+}
+
+function openIdeiaModal(idx){
+  S.editIdx=idx??-1;const i=idx>=0?S.ideas[idx]:null;
+  document.getElementById('m-ideia-title').textContent=i?'Editar ideia':'Nova ideia';
+  document.getElementById('ideia-t').value=i?.titulo||'';document.getElementById('ideia-d').value=i?.desc||'';document.getElementById('ideia-tag').value=i?.tag||'anuncio';
+  document.getElementById('m-ideia').classList.remove('hidden');
+}
+async function saveIdeia(){
+  const t=document.getElementById('ideia-t').value.trim();if(!t){toast('Digite um título');return;}
+  const id=S.editIdx>=0?S.ideas[S.editIdx].id:'i_'+Date.now();
+  const row={id,titulo:t,descricao:document.getElementById('ideia-d').value.trim(),tag:document.getElementById('ideia-tag').value,data_criacao:now()};
+  if(S.editIdx>=0)await dbU('ideias',id,{titulo:row.titulo,descricao:row.descricao,tag:row.tag});else await dbI('ideias',row);
+  const local={id,titulo:t,desc:row.descricao,tag:row.tag,date:now()};
+  if(S.editIdx>=0)S.ideas[S.editIdx]=local;else S.ideas.unshift(local);
+  cm('m-ideia');renderIdeias();updateDash();toast('Ideia salva!');
+}
+function renderIdeias(){
+  const q=(document.getElementById('idea-q')?.value||'').toLowerCase(),tag=document.getElementById('idea-tag-f')?.value||'';
+  const list=document.getElementById('ideas-list');
+  const f=S.ideas.filter(i=>(!q||i.titulo.toLowerCase().includes(q)||i.desc.toLowerCase().includes(q))&&(!tag||i.tag===tag));
+  if(!f.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">◉</div><div class="empty-title">Nenhuma ideia</div><div class="empty-sub">Clique em + Nova ideia</div></div>';return;}
+  const tc={anuncio:'teal',post:'green',carrossel:'purple',copy:'amber',hook:'amber',outro:'red'};
+  list.innerHTML=f.map(i=>`<div class="idea-card" onclick="openIdeiaModal(${S.ideas.indexOf(i)})"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px"><div style="font-size:13px;font-weight:600">${i.titulo}</div><div style="display:flex;align-items:center;gap:7px"><span class="badge badge-${tc[i.tag]||'teal'}">${i.tag}</span><span style="font-size:10px;color:var(--text3);font-family:'Space Mono',monospace">${i.date}</span><button class="btn btn-danger btn-xs" onclick="event.stopPropagation();delIdeia('${i.id}')">×</button></div></div><div style="font-size:12px;color:var(--text2);line-height:1.6">${i.desc||'<span style="color:var(--text3)">Sem descrição</span>'}</div></div>`).join('');
+}
+async function delIdeia(id){await dbD('ideias',id);S.ideas=S.ideas.filter(i=>i.id!==id);renderIdeias();updateDash();toast('Removida');}
+
+const COLS=[{id:'ideia',t:'Ideia',c:'var(--text3)'},{id:'producao',t:'Produção',c:'var(--purple)'},{id:'teste',t:'Em teste',c:'var(--amber)'},{id:'validado',t:'Validado',c:'var(--green)'},{id:'ativo',t:'Na Camp.1',c:'var(--teal)'},{id:'pausado',t:'Pausado',c:'var(--red)'}];
+function renderKanban(){
+  document.getElementById('kb-loading').style.display='flex';document.getElementById('kanban').classList.add('hidden');
+  document.getElementById('kanban').innerHTML=COLS.map(col=>{
+    const cards=S.crits.filter(c=>c.status===col.id);
+    return`<div class="kanban-col"><div class="kanban-col-hdr"><span class="kanban-col-title" style="color:${col.c}">${col.t}</span><span class="kanban-count">${cards.length}</span></div>${cards.map(c=>`<div class="kanban-card"><div class="kanban-card-id">${c.id}</div><div class="kanban-card-title">${c.desc}</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px">${c.fmt?`<span class="badge badge-teal">${c.fmt}</span>`:''  }${c.ang?`<span class="badge badge-amber">${c.ang}</span>`:''}</div><div style="display:flex;gap:3px;flex-wrap:wrap">${COLS.filter(cl=>cl.id!==col.id).map(cl=>`<button class="btn btn-ghost btn-xs" onclick="movCrit('${c.id}','${cl.id}')">→${cl.t}</button>`).join('')}<button class="btn btn-danger btn-xs" onclick="delCrit('${c.id}')">×</button></div></div>`).join('')}<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:6px;font-size:11px" onclick="openCriativoModal('${col.id}')">+ Adicionar</button></div>`;
+  }).join('');
+  document.getElementById('kb-loading').style.display='none';document.getElementById('kanban').classList.remove('hidden');
+}
+async function movCrit(id,s){await dbU('criativos',id,{status:s});const c=S.crits.find(x=>x.id===id);if(c){c.status=s;renderKanban();updateDash();}}
+async function delCrit(id){await dbD('criativos',id);S.crits=S.crits.filter(x=>x.id!==id);renderKanban();updateDash();toast('Removido');}
+function openCriativoModal(si){
+  document.getElementById('pip-id').value='';document.getElementById('pip-desc').value='';document.getElementById('pip-status').value=si||'ideia';
+  document.getElementById('pip-fmt').innerHTML='<option value="">—</option>'+S.fmts.map(f=>`<option>${f.nome}</option>`).join('');
+  document.getElementById('pip-ang').innerHTML='<option value="">—</option>'+S.ang.map(a=>`<option>${a.nome}</option>`).join('');
+  document.getElementById('m-crit').classList.remove('hidden');
+}
+async function saveCrit(){
+  const d=document.getElementById('pip-desc').value.trim();if(!d){toast('Digite uma descrição');return;}
+  const id=document.getElementById('pip-id').value.trim()||'C_'+Date.now().toString().slice(-5);
+  const row={id,descricao:d,formato:document.getElementById('pip-fmt').value,angulo:document.getElementById('pip-ang').value,status:document.getElementById('pip-status').value,data_criacao:now()};
+  if(await dbI('criativos',row)){S.crits.unshift({id,desc:d,fmt:row.formato,ang:row.angulo,status:row.status,date:now()});cm('m-crit');renderKanban();updateDash();toast('Adicionado!');}
+}
+
+function loadCfg(){
+  document.getElementById('cfg-ctx').value=S.ctx;document.getElementById('cfg-key').value=S.geminiKey;
+  document.getElementById('cfg-c1').value=S.brand.c1||'#00B4AC';document.getElementById('cfg-c2').value=S.brand.c2||'#FFFFFF';document.getElementById('cfg-logo').value=S.brand.logo||'';
+  document.getElementById('cfg-prod').value=S.prod.nome||'';document.getElementById('cfg-preco').value=S.prod.preco||'';document.getElementById('cfg-url').value=S.prod.url||'';
+  renderMatriz();
+}
+function cfgTab(t,el){document.querySelectorAll('.cfg-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.cfg-panel').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('cfg-'+t).classList.add('active');}
+async function saveCtx(){S.ctx=document.getElementById('cfg-ctx').value;await dbSetCfg('ctx',S.ctx);toast('Contexto salvo!');}
+async function resetCtx(){document.getElementById('cfg-ctx').value=DEFAULT_CTX;S.ctx=DEFAULT_CTX;await dbSetCfg('ctx',S.ctx);toast('Restaurado');}
+async function saveBrand(){S.brand={c1:document.getElementById('cfg-c1').value,c2:document.getElementById('cfg-c2').value,logo:document.getElementById('cfg-logo').value};await dbSetCfg('branding',JSON.stringify(S.brand));toast('Branding salvo!');}
+async function saveProd(){S.prod={nome:document.getElementById('cfg-prod').value,preco:document.getElementById('cfg-preco').value,url:document.getElementById('cfg-url').value};await dbSetCfg('produto',JSON.stringify(S.prod));toast('Produto salvo!');}
+async function saveKey(){S.geminiKey=document.getElementById('cfg-key').value.trim();await dbSetCfg('gemini_key',S.geminiKey);document.getElementById('key-st').textContent='✓ Salvo no Supabase';toast('Chave salva!');}
+
+function renderMatriz(){
+  document.getElementById('list-ang').innerHTML=S.ang.map((a,i)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:9px 11px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border2)"><div style="flex:1"><div style="font-size:12px;font-weight:600">${a.nome}</div><div style="font-size:11px;color:var(--text3)">${a.desc}</div>${a.cpa?`<div style="font-size:10px;color:var(--teal)">CPA: ${a.cpa}</div>`:''}</div><span class="badge ${a.val?'badge-green':'badge-amber'}">${a.val?'✓':'?'}</span><button class="btn btn-danger btn-xs" onclick="S.ang.splice(${i},1);dbSetCfg('angulos',JSON.stringify(S.ang));renderMatriz();populateSels()">×</button></div>`).join('');
+  document.getElementById('list-hooks').innerHTML=S.hooks.map((h,i)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:9px 11px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border2)"><div style="flex:1"><div style="font-size:12px;font-weight:600">${h.nome}</div><div style="font-size:11px;color:var(--text3)">${h.est}</div>${h.ctr?`<div style="font-size:10px;color:var(--teal)">CTR: ${h.ctr}</div>`:''}</div><button class="btn btn-danger btn-xs" onclick="S.hooks.splice(${i},1);dbSetCfg('hooks',JSON.stringify(S.hooks));renderMatriz();populateSels()">×</button></div>`).join('');
+  document.getElementById('list-fmts').innerHTML=S.fmts.map((f,i)=>`<div style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--bg3);border-radius:20px;border:1px solid var(--border2)"><span style="font-size:12px">${f.nome}</span>${f.cpa?`<span style="font-size:10px;color:var(--teal)">${f.cpa}</span>`:''}<button onclick="S.fmts.splice(${i},1);dbSetCfg('formatos',JSON.stringify(S.fmts));renderMatriz();populateSels()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px">×</button></div>`).join('');
+}
+async function addAng(){const n=prompt('Nome:');if(!n)return;const d=prompt('Descrição:');S.ang.push({id:n.toLowerCase().replace(/\s+/g,'_'),nome:n,desc:d||'',val:false,cpa:''});await dbSetCfg('angulos',JSON.stringify(S.ang));renderMatriz();populateSels();toast('Ângulo adicionado!');}
+async function addHookItem(){const n=prompt('Nome:');if(!n)return;const e=prompt('Estrutura/exemplo:');S.hooks.push({id:n.toLowerCase().replace(/\s+/g,'_'),nome:n,est:e||'',ctr:''});await dbSetCfg('hooks',JSON.stringify(S.hooks));renderMatriz();populateSels();toast('Hook adicionado!');}
+async function addFmt(){const n=prompt('Nome:');if(!n)return;S.fmts.push({id:n.toLowerCase().replace(/\s+/g,'_'),nome:n,cpa:''});await dbSetCfg('formatos',JSON.stringify(S.fmts));renderMatriz();populateSels();toast('Formato adicionado!');}
+
+function populateSels(){
+  document.getElementById('ad-ang').innerHTML='<option value="">— selecione —</option>'+S.ang.map(a=>`<option value="${a.id}">${a.nome}${a.val?' ✓':''}</option>`).join('');
+  document.getElementById('ad-hook').innerHTML='<option value="">— selecione —</option>'+S.hooks.map(h=>`<option value="${h.id}">${h.nome}</option>`).join('');
+  document.getElementById('ad-fmts').innerHTML=S.fmts.map((f,i)=>`<div class="fpill ${i===0?'active':''}" onclick="this.closest('.format-pills').querySelectorAll('.fpill').forEach(x=>x.classList.remove('active'));this.classList.add('active')">${f.nome}</div>`).join('');
+}
+
+function updateDash(){
+  document.getElementById('st-total').textContent=S.crits.length;
+  document.getElementById('st-teste').textContent=S.crits.filter(c=>c.status==='teste').length;
+  document.getElementById('st-valid').textContent=S.crits.filter(c=>c.status==='validado'||c.status==='ativo').length;
+  document.getElementById('st-ideas').textContent=S.ideas.length;
+  document.getElementById('dash-criativos').innerHTML=[...S.crits].slice(0,5).map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border2)"><div style="flex:1"><div style="font-size:12px;font-weight:600">${c.id}</div><div style="font-size:11px;color:var(--text3)">${c.desc.substring(0,50)}</div></div><span class="badge badge-${c.status==='ativo'?'green':c.status==='teste'?'amber':'teal'}">${c.status}</span></div>`).join('')||'<div class="empty-state" style="padding:24px 0"><div class="empty-sub">Nenhum criativo ainda</div></div>';
+  document.getElementById('dash-ideias').innerHTML=S.ideas.slice(0,4).map(i=>`<div style="padding:7px 0;border-bottom:1px solid var(--border2)"><div style="font-size:12px;font-weight:600">${i.titulo}</div><div style="font-size:11px;color:var(--text3);margin-top:2px">${(i.desc||'').substring(0,55)}${(i.desc||'').length>55?'...':''}</div></div>`).join('')||'<div class="empty-state" style="padding:24px 0"><div class="empty-sub">Nenhuma ideia ainda</div></div>';
+}
+
+function cm(id){document.getElementById(id).classList.add('hidden');}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3500);}
+function now(){return new Date().toLocaleDateString('pt-BR');}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.add('hidden');}));
+init();
+</script>
+</body>
+</html>
